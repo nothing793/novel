@@ -38,16 +38,21 @@ test('splitChapters 跳过目录，并按一级标题拆章', () => {
   assert.equal(chapters[1].name, '入咸阳');
 });
 
-test('真实手稿发布 16 个已编号章节，未编号草稿不计入', () => {
+test('真实手稿只发布已编号章节，未编号与草稿不计入', () => {
   const source = fs.readFileSync(path.join(projectRoot, '道门/正文.md'), 'utf8');
   const chapters = Core.splitChapters(source);
 
-  assert.equal(chapters.length, 16);
+  // 按手稿当前内容独立统计应发布的标题，避免把章数写死。
+  const publishedHeadings = source
+    .split(/\r?\n/)
+    .filter((line) => /^#\s+第.+?章/.test(line))
+    .filter((line) => !/[（(]草稿[）)]\s*$/.test(line));
+
+  assert.equal(chapters.length, publishedHeadings.length);
+  assert.ok(chapters.length >= 15);
   assert.equal(chapters[0].label, '第一卷 第一章');
   assert.equal(chapters[0].name, '伊始');
-  assert.equal(chapters[15].label, '第一卷 第十六章');
-  assert.equal(chapters[15].name, '魏地无太平，市井有故人');
-  assert.ok(chapters.every((chapter) => chapter.label));
+  assert.ok(chapters.every((chapter) => chapter.label && chapter.charCount > 0));
   assert.ok(chapters.reduce((sum, chapter) => sum + chapter.charCount, 0) > 35000);
 });
 
